@@ -92,7 +92,7 @@ function norm(o){
   if(!Array.isArray(o.plans)||!o.plans.length)o.plans=[{name:'Andre 1',ex:o.ex||JSON.parse(JSON.stringify(DEF))}];
   if(!(o.p>=0&&o.p<o.plans.length))o.p=0;
   o.ex=o.plans[o.p].ex;if(!Array.isArray(o.log))o.log=[];if(!o.done)o.done={};
-  if(!o.tempo)o.tempo=3;if(o.voice==null)o.voice=true;if(o.auto==null)o.auto=true;
+  if(!o.tempo)o.tempo=3;if(o.voice==null||o.voice===true)o.voice='clip';if(o.voice===false)o.voice='off';if(o.auto==null)o.auto=true;
   return o;
 }
 S=norm(S);
@@ -161,7 +161,8 @@ function unlock(){
   if(unlocked)return;unlocked=true;
   try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
-  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  if(S.voice==='tts'){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+  loadVoice();
 }
 function beep(f=880,d=.12,v=.5){
   if(!ctx)return;try{if(ctx.state!=='running')ctx.resume();
@@ -169,8 +170,29 @@ function beep(f=880,d=.12,v=.5){
   o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
 }
+const VM={"n1":[0,0.359],"n2":[0.559,0.337],"n3":[1.096,0.165],"n4":[1.461,0.368],"n5":[2.029,0.504],"n6":[2.733,0.373],"n7":[3.306,0.563],"n8":[4.068,0.679],"n9":[4.947,0.519],"n10":[5.667,0.337],"n11":[6.204,0.358],"n12":[6.762,0.46],"n13":[7.422,0.703],"n14":[8.324,0.681],"n15":[9.206,0.66],"n16":[10.065,0.564],"n17":[10.829,0.743],"n18":[11.772,0.497],"n19":[12.469,0.698],"n20":[13.367,0.626],"n21":[14.193,0.907],"n22":[15.301,0.786],"n23":[16.287,0.933],"n24":[17.421,0.854],"n25":[18.474,0.998],"n26":[19.672,1.037],"n27":[20.91,1.087],"n28":[22.196,0.859],"n29":[23.255,1.061],"n30":[24.516,0.643],"klaarmaken":[25.36,0.706],"start":[26.266,0.598],"vasthouden":[27.064,1.492],"klaar":[28.755,0.43],"rust":[29.385,1.251],"nog10":[30.836,1.036],"nog20":[32.071,1.194],"nog30":[33.465,1.05],"volgset":[34.716,0.858],"volgoef":[35.774,1.062],"pauze":[37.036,0.565],"verder":[37.801,0.549],"einde":[38.55,1.884],"minuut":[40.634,0.689],"minuten":[41.524,0.605],"test":[42.329,2.17],"plus15":[44.699,1.247],"gewicht":[46.146,1.38]};
+let vbuf=null,vsrc=[];
+function loadVoice(){if(vbuf||!ctx)return;fetch('voice.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>{vbuf=b}).catch(()=>{})}
+function keysFor(t){
+  t=String(t).trim();let m;
+  if(/^\d+$/.test(t))return ['n'+t];
+  const map=[[/^Klaar maken/,'klaarmaken'],[/Vasthouden/,'vasthouden'],[/^Start/,'start'],[/^Training klaar/,'einde'],[/^Goed zo/,'rust'],[/^Volgende oefening/,'volgoef'],[/^Volgende set|^Set \d/,'volgset'],[/^Klaar!?$/,'klaar'],[/^Pauze/,'pauze'],[/^Verder/,'verder'],[/^Plus vijftien/,'plus15'],[/geluid werkt/,'test'],[/^Nieuw gewicht/,'gewicht']];
+  if(m=t.match(/^Nog (\d+) seconden/))return ['nog'+m[1]];
+  if(m=t.match(/^(\d+) (minuut|minuten)/))return ['n'+m[1],m[2]];
+  for(const [re,k] of map)if(re.test(t))return [k];
+  return [];
+}
+function playKeys(ks){
+  vsrc.forEach(x=>{try{x.stop()}catch(e){}});vsrc=[];
+  if(!vbuf||!ctx){return false}
+  try{if(ctx.state!=='running')ctx.resume();let t=ctx.currentTime+0.02;
+  for(const k of ks){const c=VM[k];if(!c)continue;const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=1;s.buffer=vbuf;s.connect(g);g.connect(ctx.destination);s.start(t,c[0],c[1]);vsrc.push(s);t+=c[1]+0.05}}catch(e){}
+  return true;
+}
 function say(txt){
-  if(!S.voice||!('speechSynthesis' in window))return;
+  if(S.voice==='off')return;
+  if(S.voice==='clip'){const ks=keysFor(txt).filter(k=>VM[k]);if(ks.length)playKeys(ks);return}
+  if(!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(txt));u.lang='nl-NL';if(voice)u.voice=voice;u.rate=1.05;u.volume=1;speechSynthesis.speak(u)}catch(e){}
 }
 let lock=null;
@@ -269,7 +291,8 @@ function renderList(){
     <h2>Instellingen</h2>
     <div class="set"><span>Tempo per herhaling</span><div class="step"><button data-a="tempo" data-d="-0.5" aria-label="langzamer">−</button><output>${String(S.tempo).replace('.',',')} s</output><button data-a="tempo" data-d="0.5" aria-label="sneller">+</button></div></div>
     <div class="set"><span>Tellen</span><div class="tog"><button class="${S.auto?'on':''}" data-a="auto" data-v="1">Automatisch</button><button class="${S.auto?'':'on'}" data-a="auto" data-v="0">Zelf tikken</button></div></div>
-    <div class="set"><span>Stem</span><div class="tog"><button class="${S.voice?'on':''}" data-a="voice" data-v="1">Aan</button><button class="${S.voice?'':'on'}" data-a="voice" data-v="0">Alleen piepjes</button></div></div>
+    <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
+    <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
@@ -452,7 +475,7 @@ document.addEventListener('click',ev=>{
   }else if(a==='del'){S.ex.splice(R.i,1);S.done={};save();R.view='list';render()}
   else if(a==='tempo'){S.tempo=Math.min(8,Math.max(1.5,S.tempo+ +b.dataset.d));save();render()}
   else if(a==='auto'){S.auto=b.dataset.v==='1';save();render()}
-  else if(a==='voice'){S.voice=b.dataset.v==='1';save();render()}
+  else if(a==='voice'){S.voice=b.dataset.v;save();render()}
   else if(a==='test'){beep(880,.15);setTimeout(()=>beep(1320,.25),200);say('Een, twee, drie. Het geluid werkt.')}
   else if(a==='reset'){S.done={};save();R.view='list';render()}
   else if(a==='log'){R.view='log';render();scrollTo(0,0)}
