@@ -64,6 +64,8 @@ button,select,input{font:inherit;color:inherit}
 .tog{display:flex;gap:6px}.tog button{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--tl2);background:none;font-weight:600;cursor:pointer}
 .tog button.on{background:var(--tl);border-color:var(--tl);color:#fff}
 .hidden{display:none}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wgrid label{display:grid;gap:2px}.wgrid input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%;color:inherit}
+summary{font-size:17px}code{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.ring .fg{transition:none}}
 </style>
 </head>
@@ -82,15 +84,74 @@ const DEF=[
  {n:'Machine Shoulder Press',t:'reps',sets:3,reps:12,kg:0,rest:90},
  {n:'Roeien',t:'cardio',km:1,rest:0}];
 const KEY='andre1-v1';
-let S;
+let S,R0='list';
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.ex)S={ex:JSON.parse(JSON.stringify(DEF)),tempo:3,voice:true,auto:true,done:{}};
-if(!Array.isArray(S.log))S.log=[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function norm(o){
+  if(!o||(!Array.isArray(o.ex)&&!Array.isArray(o.plans)))o={ex:JSON.parse(JSON.stringify(DEF)),tempo:3,voice:true,auto:true,done:{}};
+  if(!Array.isArray(o.plans)||!o.plans.length)o.plans=[{name:'Andre 1',ex:o.ex||JSON.parse(JSON.stringify(DEF))}];
+  if(!(o.p>=0&&o.p<o.plans.length))o.p=0;
+  o.ex=o.plans[o.p].ex;if(!Array.isArray(o.log))o.log=[];if(!o.done)o.done={};
+  if(!o.tempo)o.tempo=3;if(o.voice==null)o.voice=true;if(o.auto==null)o.auto=true;
+  return o;
+}
+S=norm(S);
+const save=()=>{try{const o=Object.assign({},S);delete o.ex;localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const backup=()=>{const o=Object.assign({},S);delete o.ex;return JSON.stringify(o)};
+const planName=()=>S.plans[S.p].name;
+
+/* ---------- uitleg per oefening ---------- */
+const TIPS=[
+ [/airbike|fiets|bike/i,['Zadel zo hoog dat je knie bijna gestrekt is onderaan.','Duw en trek met je armen mee, dan werkt je hele lichaam.','Begin rustig: je moet nog kunnen praten. Het laatste stuk mag pittiger.']],
+ [/leg press/i,['Voeten op heupbreedte, midden op de plaat.','Knieën wijzen dezelfde kant op als je tenen.','Zak tot je knieën ongeveer een hoek van 90 graden maken; je onderrug blijft tegen het kussen.','Druk je knieën bovenaan niet op slot.']],
+ [/leg extension/i,['Stel de stoel zo in dat je knie in lijn ligt met het draaipunt van de machine.','Het kussen ligt net boven je enkels.','Strek rustig, houd bovenaan even vast en zak langzaam terug.']],
+ [/plank/i,['Ellebogen recht onder je schouders.','Lichaam in één rechte lijn van hoofd tot hielen: heupen niet laten zakken of omhoog steken.','Span buik en billen aan en blijf rustig ademen.','Te zwaar? Zet je knieën op de mat.']],
+ [/russian twist/i,['Zit op je billen, leun iets achterover met een rechte rug.','Voeten op de grond is makkelijker, voeten los is zwaarder.','Draai vanuit je romp en breng het gewicht naast je heup, niet alleen je armen.']],
+ [/chest press/i,['Handgrepen op borsthoogte.','Schouderbladen naar achteren en omlaag tegen de rugleuning.','Adem uit bij het wegduwen, strek je armen niet helemaal op slot.']],
+ [/row|roei/i,['Rechte rug, borst vooruit.','Trek de handgrepen naar je buik en knijp je schouderbladen samen.','Niet met je bovenlichaam meezwaaien, laat het gewicht rustig terugkomen.','Op de roeimachine: eerst benen, dan rug, dan armen. Terug in omgekeerde volgorde.']],
+ [/shoulder press/i,['Stoel zo hoog dat de handgrepen op schouderhoogte zitten.','Rug tegen het kussen, buik aangespannen.','Duw omhoog zonder je ellebogen op slot te zetten en zak rustig terug.','Begin licht: je schouders zijn kleinere spieren.']]];
+const tipsFor=n=>(TIPS.find(t=>t[0].test(n))||[0,[]])[1];
+const vidUrl=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' uitleg techniek');
+
+/* ---------- zwaarder-tip ---------- */
+function readyHeavier(e){
+  if(e.t!=='reps'||!e.kg)return null;
+  for(let k=S.log.length-1;k>=0;k--){const a=S.log[k].x[e.n];if(!a)continue;
+    return a.length>=e.sets&&a.every(x=>x.reps>=e.reps&&+x.kg>=e.kg)?S.log[k].d:null}
+  return null;
+}
+const nextKg=k=>k<10?k+0.5:k<40?k+2.5:k+5;
+
+/* ---------- schema als tekst ---------- */
+function toText(ex){return ex.map(e=>e.t==='cardio'?`${e.n} ${String(e.km).replace('.',',')}km`:e.t==='time'?`${e.n} ${e.sets}x${e.secs}s ${e.rest}s rust`:`${e.n} ${e.sets}x${e.reps}${e.kg?' '+String(e.kg).replace('.',',')+'kg':''} ${e.rest}s rust`).join('\n')}
+function parseLine(l){
+  l=l.replace(/^[\s\-•*\d]+[.)]\s+/,'').trim();if(!l)return null;
+  const num=x=>parseFloat(String(x).replace(',','.'));let r=l,m;
+  const take=re=>{m=r.match(re);if(m)r=r.replace(m[0],' ');return m};
+  const km=take(/(\d+(?:[.,]\d+)?)\s*km\b/i);
+  const sx=take(/(\d+)\s*[x×]\s*(\d+)\s*(s|sec|seconden)?\b/i);
+  const kg=take(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
+  const rs=take(/(\d+)\s*(s|sec|seconden)\b\s*(rust)?|rust\s*(\d+)\s*(s|sec)?/i);
+  const n=r.replace(/[@·,|:\-–]+/g,' ').replace(/\brust\b/i,'').replace(/\s+/g,' ').trim()||'Oefening';
+  const rest=rs?num(rs[1]||rs[4]):60;
+  if(km&&!sx)return {n,t:'cardio',km:num(km[1]),rest:0};
+  if(sx&&sx[3])return {n,t:'time',sets:+sx[1],secs:+sx[2],rest};
+  if(sx)return {n,t:'reps',sets:+sx[1],reps:+sx[2],kg:kg?num(kg[1]):0,rest};
+  return {n,t:'reps',sets:3,reps:12,kg:kg?num(kg[1]):0,rest};
+}
+const parsePlan=t=>t.split(/\n/).map(parseLine).filter(Boolean);
+
+/* ---------- Apple Watch via snelkoppeling ---------- */
+let watchMsg='';
+try{const q=new URLSearchParams(location.search);if(q.has('kcal')||q.has('hr')||q.has('min')){
+  const d=today();let s=S.log.find(x=>x.d===d);if(!s){s={d,p:planName(),x:{}};S.log.push(s)}
+  s.w=s.w||{};for(const k of ['kcal','hr','min'])if(q.get(k))s.w[k]=Math.round(parseFloat(q.get(k).replace(',','.')));
+  save();watchMsg='Apple Watch-gegevens van vandaag zijn opgeslagen.';R0='log';
+  history.replaceState(null,'',location.pathname)}}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const app=$('app');
-let R={view:'list',i:0,set:0,phase:'ready',count:0,h:0,t0:0,endAt:0,last:null,paused:false,pauseAt:0,showAdd:false};
+let R={view:R0,i:0,set:0,phase:'ready',count:0,h:0,t0:0,endAt:0,last:null,paused:false,pauseAt:0,showAdd:false};
 
 /* ---------- geluid ---------- */
 let ctx=null,unlocked=false,voice=null;
@@ -120,7 +181,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const E=()=>S.ex[R.i];
 const kgTxt=k=>k?String(k).replace('.',',')+' kg':'gewicht kiezen';
 function detail(e){
-  if(e.t==='cardio')return e.km+' km';
+  if(e.t==='cardio')return String(e.km).replace('.',',')+' km';
   const a=e.t==='time'?`${e.sets} × ${e.secs} sec`:`${e.sets} × ${e.reps}`;
   return a+(e.t==='reps'?' · '+kgTxt(e.kg):'')+(e.rest?` · ${e.rest}s rust`:'');
 }
@@ -128,7 +189,6 @@ const now=()=>performance.now();
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
 
 /* ---------- logboek ---------- */
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nlDate=(d,long)=>{try{return new Date(d+'T12:00:00').toLocaleDateString('nl-NL',long?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{day:'numeric',month:'short'})}catch(e){return d}};
 function logSet(e){
   const t=now();let v;
@@ -136,7 +196,7 @@ function logSet(e){
   else if(e.t==='time')v={secs:Math.min(e.secs,Math.round((t-R.t0)/1000))};
   else v={km:e.km,min:Math.round((t-R.t0)/6000)/10};
   const d=today();let s=S.log[S.log.length-1];
-  if(!s||s.d!==d){s={d,x:{}};S.log.push(s)}
+  if(!s||s.d!==d){s={d,p:planName(),x:{}};S.log.push(s)}
   (s.x[e.n]=s.x[e.n]||[]).push(v);save();
 }
 const fmtKg=k=>k?String(k).replace('.',','):'–';
@@ -159,11 +219,24 @@ function renderLog(){
   }).join('');
   app.innerHTML=`
   <div class="top"><button class="link" data-a="list">‹ Overzicht</button></div>
-  <h1>Logboek</h1>
+  <h1>Logboek</h1>${watchMsg?`<div class="note">${esc(watchMsg)}</div>`:''}
   <p class="mut" style="margin:0">${L.length?L.length+(L.length===1?' training':' trainingen')+' bewaard op deze telefoon':'Nog geen trainingen. Na je eerste set staat hier je voortgang.'}</p>
   ${L.length?`<h2 style="margin-top:22px">Per oefening</h2>${prog}
   <h2 style="margin-top:22px">Trainingen</h2>
-  ${L.slice().reverse().map(s=>`<details class="card"><summary style="cursor:pointer;min-height:32px"><b>${nlDate(s.d,true)}</b> <span class="mut">· ${Object.keys(s.x).length} oefeningen</span></summary>${sessRows(s)}</details>`).join('')}`:''}
+  ${L.map((s,k)=>[s,k]).reverse().map(([s,k])=>`<details class="card"><summary style="cursor:pointer;min-height:32px"><b>${nlDate(s.d,true)}</b> <span class="mut">· ${s.p?esc(s.p)+' · ':''}${Object.keys(s.x).length} oefeningen${s.w&&s.w.kcal?' · '+esc(s.w.kcal)+' kcal':''}</span></summary>${sessRows(s)}
+    <div class="set"><span>Apple Watch</span><span class="mut small">vul in wat je horloge zegt</span></div>
+    <div class="wgrid">${[['kcal','kcal'],['hr','gem. hartslag'],['min','minuten']].map(([f,l])=>`<label><span class="mut small">${l}</span><input type="number" inputmode="numeric" data-w="${f}" data-k="${k}" value="${s.w&&s.w[f]!=null?esc(s.w[f]):''}"></label>`).join('')}</div>
+    <div class="btns"><button class="btn" data-a="delSess" data-k="${k}">${R.delK===k?'Zeker weten? Tik nog een keer':'Training verwijderen'}</button></div></details>`).join('')}`:''}
+  <details class="card"><summary style="cursor:pointer;min-height:32px"><b>Apple Watch automatisch invullen</b></summary>
+    <p class="small">Een website mag je gezondheidsgegevens niet zelf lezen. Met een iPhone-opdracht (Opdrachten-app) kan het wel, met één tik na je training:</p>
+    <ol class="small" style="padding-left:20px">
+      <li>Open <b>Opdrachten</b> en maak een nieuwe opdracht "Training naar Andre 1".</li>
+      <li>Voeg <b>Zoek gezondheidsmonsters</b> toe: type <i>Actieve energie</i>, startdatum <i>is vandaag</i>. Voeg <b>Bereken statistieken</b> toe: <i>Som</i>.</li>
+      <li>Herhaal voor <i>Hartslag</i> met <b>Gemiddelde</b>.</li>
+      <li>Voeg <b>Open URL's</b> toe met:<br><code style="font-size:13px">${esc(location.origin+location.pathname)}?kcal=[Som]&amp;hr=[Gemiddelde]</code><br>en vervang [Som] en [Gemiddelde] door de uitkomsten (variabelen).</li>
+    </ol>
+    <p class="small mut">De app slaat de waarden dan op bij de training van vandaag. Liever simpel? Vul ze hierboven met de hand in.</p>
+  </details>
   <div class="card">
     <h2>Back-up</h2>
     <p class="mut small">Je logboek staat alleen op deze telefoon. Maak af en toe een back-up en bewaar die bijvoorbeeld in Notities of in je mail.</p>
@@ -179,12 +252,13 @@ function render(){
   if(R.view==='list')return renderList();
   if(R.view==='finished')return renderFinished();
   if(R.view==='log')return renderLog();
+  if(R.view==='plans')return renderPlans();
   renderWork();
 }
 function renderList(){
   const doneN=S.ex.filter((e,i)=>S.done[i]).length;
   app.innerHTML=`
-  <h1>Andre 1</h1>
+  <div class="top"><h1>${esc(planName())}</h1><button class="link" data-a="plans">Schema's${S.plans.length>1?' ('+S.plans.length+')':''}</button></div>
   <p class="mut" style="margin:0">${S.ex.length} oefeningen · ${doneN} gedaan</p>
   <ul class="list">${S.ex.map((e,i)=>`<li><button class="row ${S.done[i]?'isdone':''}" data-a="open" data-i="${i}">
     <span class="num">${i+1}</span><span><b>${esc(e.n)}</b><span class="mut small">${esc(detail(e))}</span></span>
@@ -206,7 +280,26 @@ function renderList(){
       <select id="ft"><option value="reps">Herhalingen met gewicht</option><option value="time">Op tijd (zoals plank)</option><option value="cardio">Afstand (km)</option></select>
       <select id="fp">${S.ex.map((e,i)=>`<option value="${i+1}" ${i===1?'selected':''}>Na ${esc(e.n)}</option>`).join('')}<option value="0">Bovenaan</option></select>
       <button class="btn go" data-a="add">Toevoegen</button>
-      <button class="btn" data-a="restore">Origineel schema terugzetten</button>
+
+    </div>
+  </div>`;
+}
+function renderPlans(){
+  app.innerHTML=`
+  <div class="top"><button class="link" data-a="list">‹ Overzicht</button></div>
+  <h1>Schema's</h1>
+  <ul class="list">${S.plans.map((p,i)=>`<li><button class="row" data-a="pickPlan" data-i="${i}"><span class="num">${i===S.p?'✓':i+1}</span><span><b>${esc(p.name)}</b><span class="mut small">${p.ex.length} oefeningen</span></span><span class="mut">›</span></button></li>`).join('')}</ul>
+  <div class="card">
+    <h2>${R.editPlan?'Schema bewerken':'Nieuw schema'}</h2>
+    <p class="mut small">Typ of plak één oefening per regel, bijvoorbeeld:<br><code>Leg Press 3x12 36kg 90s rust</code><br><code>Planks 3x30s 60s rust</code><br><code>Airbike 2km</code><br>Tip: stuur Claude een screenshot van je schema in de Vytal-app, dan krijg je deze tekst terug om te plakken.</p>
+    <div class="form">
+      <input id="pn" placeholder="Naam, bijvoorbeeld Andre 2" maxlength="30" value="${R.editPlan?esc(planName()):''}">
+      <textarea id="pt" rows="9" style="border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font:16px/1.4 Barlow,sans-serif;color:inherit">${R.editPlan?esc(toText(S.ex)):''}</textarea>
+      <p id="pmsg" class="small" style="color:var(--rest);font-weight:600" aria-live="polite"></p>
+      <button class="btn go" data-a="savePlan">${R.editPlan?'Wijzigingen opslaan':'Schema maken'}</button>
+      <div class="btns" style="margin-top:0">${R.editPlan?`<button class="btn" data-a="newPlan">Nieuw schema in plaats daarvan</button>`:`<button class="btn" data-a="editPlan">Huidig schema bewerken</button>`}
+      ${S.plans.length>1?`<button class="btn" data-a="delPlan">${R.delPlan?'Zeker? Tik nog een keer':'Huidig schema verwijderen'}</button>`:''}
+      ${planName()==='Andre 1'?`<button class="btn" data-a="restore">Andre 1 terugzetten naar origineel</button>`:''}</div>
     </div>
   </div>`;
 }
@@ -214,6 +307,7 @@ function renderFinished(){
   const s=S.log[S.log.length-1];
   app.innerHTML=`<h1>Training klaar!</h1><p>Lekker gewerkt, André. Alle ${S.ex.length} oefeningen zijn gedaan en bewaard in je logboek.</p>
   ${s?`<div class="card">${sessRows(s)}</div>`:''}
+  ${(()=>{const h=S.ex.filter(e=>readyHeavier(e)===today());return h.length?`<div class="note"><b>Volgende keer zwaarder:</b> ${h.map(e=>esc(e.n)).join(', ')}. Je haalde daar alle herhalingen. De app stelt het je voor als je de oefening opent.</div>`:''})()}
   <div class="btns"><button class="btn go" data-a="log">Logboek</button><button class="btn" data-a="reset">Nieuwe training</button></div>`;
 }
 function stepper(k,label,val,unit){
@@ -242,6 +336,10 @@ function renderWork(){
     ${e.t==='cardio'?stepper('km','Afstand',String(e.km).replace('.',','),' km'):stepper('sets','Sets',e.sets,'')+stepper('rest','Rust',e.rest,' s')}
     ${e.custom?`<div class="btns"><button class="btn" data-a="del">Oefening verwijderen</button></div>`:''}
   </div>`:'';
+  const hv=p==='ready'&&R.set===0?readyHeavier(e):null;
+  const heavy=hv?`<div class="note" style="background:var(--tl2)"><b>Sterker geworden!</b> Op ${nlDate(hv)} haalde je alle ${e.sets} × ${e.reps} met ${fmtKg(e.kg)} kg. Probeer ${fmtKg(nextKg(e.kg))} kg.<div class="btns"><button class="btn go" data-a="heavier">Zet op ${fmtKg(nextKg(e.kg))} kg</button></div></div>`:'';
+  const tl=tipsFor(e.n);
+  const tips=p==='ready'?`<details class="card"><summary style="cursor:pointer;min-height:32px"><b>Uitleg en houding</b></summary>${tl.length?`<ul style="padding-left:20px;margin:8px 0">${tl.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<a href="${esc(vidUrl(e.n))}" target="_blank" rel="noopener" style="color:var(--tl);font-weight:600">Bekijk een uitlegvideo op YouTube</a>${e.t==='reps'?`<p class="mut small">Kies een gewicht waarbij de laatste 2 herhalingen zwaar voelen maar je houding goed blijft.</p>`:''}</details>`:'';
   const note=p==='ready'&&e.t==='reps'&&!e.kg?`<div class="note">Er staat nog geen gewicht in je schema. Kies een licht gewicht en stel het hieronder in.</div>`:'';
   app.innerHTML=`
   <div class="top"><button class="link" data-a="list">‹ Overzicht</button><span class="mut small">${R.i+1} / ${S.ex.length}</span></div>
@@ -254,7 +352,7 @@ function renderWork(){
     <div class="mid"><div id="big">${bigTxt}</div><div id="sub">${esc(sub)}</div></div>
   </div>
   <div class="btns">${btns}</div>
-  ${note}${edit}
+  ${heavy}${note}${edit}${tips}
   ${p==='ready'?`<div class="btns"><button class="btn" data-a="prev" ${R.i?'':'disabled'}>‹ Vorige</button><button class="btn" data-a="next">Volgende ›</button></div>`:''}`;
   tick();
 }
@@ -358,11 +456,24 @@ document.addEventListener('click',ev=>{
   else if(a==='test'){beep(880,.15);setTimeout(()=>beep(1320,.25),200);say('Een, twee, drie. Het geluid werkt.')}
   else if(a==='reset'){S.done={};save();R.view='list';render()}
   else if(a==='log'){R.view='log';render();scrollTo(0,0)}
-  else if(a==='copyBk'){const t=JSON.stringify(S);const m=$('bkmsg');navigator.clipboard.writeText(t).then(()=>m.textContent='Gekopieerd. Plak hem in Notities of een mail aan jezelf.').catch(()=>{$('bkin').value=t;$('bkin').select();m.textContent='Kopiëren lukte niet automatisch. De back-up staat in het vak hieronder, selecteer en kopieer hem.'})}
-  else if(a==='dlBk'){try{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='andre1-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){$('bkmsg').textContent='Downloaden lukte niet, gebruik Kopieer back-up.'}}
-  else if(a==='restoreBk'){const m=$('bkmsg');try{const o=JSON.parse($('bkin').value);if(!o||!Array.isArray(o.ex))throw 0;S=o;if(!Array.isArray(S.log))S.log=[];if(!S.done)S.done={};save();render();$('bkmsg').textContent='Back-up teruggezet.'}catch(e){m.textContent='Dit lijkt geen geldige back-up. Plak de hele tekst.'}}
+  else if(a==='copyBk'){const t=backup();const m=$('bkmsg');navigator.clipboard.writeText(t).then(()=>m.textContent='Gekopieerd. Plak hem in Notities of een mail aan jezelf.').catch(()=>{$('bkin').value=t;$('bkin').select();m.textContent='Kopiëren lukte niet automatisch. De back-up staat in het vak hieronder, selecteer en kopieer hem.'})}
+  else if(a==='dlBk'){try{const u=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='andre1-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){$('bkmsg').textContent='Downloaden lukte niet, gebruik Kopieer back-up.'}}
+  else if(a==='restoreBk'){const m=$('bkmsg');try{const o=JSON.parse($('bkin').value);if(!o||!(Array.isArray(o.ex)||Array.isArray(o.plans)))throw 0;S=norm(o);save();render();$('bkmsg').textContent='Back-up teruggezet.'}catch(e){m.textContent='Dit lijkt geen geldige back-up. Plak de hele tekst.'}}
   else if(a==='toggleAdd'){R.showAdd=!R.showAdd;render()}
-  else if(a==='restore'){S.ex=JSON.parse(JSON.stringify(DEF));S.done={};save();R.showAdd=false;render()}
+  else if(a==='restore'){S.ex.splice(0,S.ex.length,...JSON.parse(JSON.stringify(DEF)));S.done={};save();R.view='list';render()}
+  else if(a==='plans'){R.view='plans';R.editPlan=false;R.delPlan=false;render();scrollTo(0,0)}
+  else if(a==='pickPlan'){S.p=+b.dataset.i;S.ex=S.plans[S.p].ex;S.done={};save();R.view='list';render();scrollTo(0,0)}
+  else if(a==='editPlan'){R.editPlan=true;render()}
+  else if(a==='newPlan'){R.editPlan=false;render()}
+  else if(a==='savePlan'){
+    const ex=parsePlan($('pt').value),n=$('pn').value.trim();
+    if(!ex.length){$('pmsg').textContent='Zet minstens één oefening in het vak.';return}
+    if(R.editPlan){S.plans[S.p].name=n||planName();S.ex.splice(0,S.ex.length,...ex)}
+    else{S.plans.push({name:n||'Schema '+(S.plans.length+1),ex});S.p=S.plans.length-1;S.ex=S.plans[S.p].ex}
+    S.done={};save();R.view='list';R.editPlan=false;render();scrollTo(0,0)}
+  else if(a==='delPlan'){if(!R.delPlan){R.delPlan=true;render();return}S.plans.splice(S.p,1);S.p=0;S.ex=S.plans[0].ex;S.done={};R.delPlan=false;save();R.view='list';render()}
+  else if(a==='heavier'){e.kg=nextKg(e.kg);save();render();say('Nieuw gewicht: '+fmtKg(e.kg)+' kilo')}
+  else if(a==='delSess'){const k=+b.dataset.k;if(R.delK!==k){R.delK=k;render();return}S.log.splice(k,1);R.delK=null;save();render()}
   else if(a==='add'){
     const n=$('fn').value.trim();if(!n){$('fn').focus();return}
     const t=$('ft').value,pos=+$('fp').value;
@@ -370,6 +481,7 @@ document.addEventListener('click',ev=>{
     x.custom=true;S.ex.splice(pos,0,x);S.done={};save();R.showAdd=false;render();
   }
 });
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.w)return;const s=S.log[+t.dataset.k];if(!s)return;s.w=s.w||{};const v=parseFloat(t.value);if(isNaN(v))delete s.w[t.dataset.w];else s.w[t.dataset.w]=Math.round(v);save()});
 render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
