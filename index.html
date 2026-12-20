@@ -296,6 +296,7 @@ function renderList(){
     <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
+    <p class="mut small">Versie 7 · 20 december</p>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
   <div class="card">
@@ -509,7 +510,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.w)return;const s=S.log[+t.dataset.k];if(!s)return;s.w=s.w||{};const v=parseFloat(t.value);if(isNaN(v))delete s.w[t.dataset.w];else s.w[t.dataset.w]=Math.round(v);save()});
 render();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded||R.view==='work')return;reloaded=true;location.reload()})});
 }
 </script>
 </body>
