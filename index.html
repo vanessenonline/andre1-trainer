@@ -92,7 +92,7 @@ function norm(o){
   if(!Array.isArray(o.plans)||!o.plans.length)o.plans=[{name:'Andre 1',ex:o.ex||JSON.parse(JSON.stringify(DEF))}];
   if(!(o.p>=0&&o.p<o.plans.length))o.p=0;
   o.ex=o.plans[o.p].ex;if(!Array.isArray(o.log))o.log=[];if(!o.done)o.done={};
-  if(!o.tempo)o.tempo=3;if(o.voice==null||o.voice===true)o.voice='clip';if(o.voice===false)o.voice='off';if(o.auto==null)o.auto=true;if(!o.vol)o.vol=1.5;
+  if(!o.tempo)o.tempo=3;if(o.voice==null||o.voice===true)o.voice='clip';if(o.voice===false)o.voice='off';if(o.auto==null)o.auto=true;if(!o.vol)o.vol=1.5;if(o.autoGo==null)o.autoGo=true;
   return o;
 }
 S=norm(S);
@@ -292,11 +292,12 @@ function renderList(){
     <h2>Instellingen</h2>
     <div class="set"><span>Tempo per herhaling</span><div class="step"><button data-a="tempo" data-d="-0.5" aria-label="langzamer">−</button><output>${String(S.tempo).replace('.',',')} s</output><button data-a="tempo" data-d="0.5" aria-label="sneller">+</button></div></div>
     <div class="set"><span>Stemvolume</span><div class="step"><button data-a="vol" data-d="-0.25" aria-label="zachter">−</button><output>${Math.round(S.vol*100)}%</output><button data-a="vol" data-d="0.25" aria-label="harder">+</button></div></div>
+    <div class="set"><span>Na de rust</span><div class="tog"><button class="${S.autoGo?'on':''}" data-a="autoGo" data-v="1">Direct starten</button><button class="${S.autoGo?'':'on'}" data-a="autoGo" data-v="0">Zelf starten</button></div></div>
     <div class="set"><span>Tellen</span><div class="tog"><button class="${S.auto?'on':''}" data-a="auto" data-v="1">Automatisch</button><button class="${S.auto?'':'on'}" data-a="auto" data-v="0">Zelf tikken</button></div></div>
     <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
-    <p class="mut small">Versie 7 · 20 december</p>
+    <p class="mut small">Versie 8 · 20 december</p>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
   <div class="card">
@@ -403,13 +404,15 @@ function finishSet(){
   R.nextLabel=last?'Hierna: '+S.ex[ni].n:`Hierna: set ${ns+1}`;
   const rest=e.t==='cardio'?0:e.rest;
   if(!rest){goNext(last?'Volgende oefening: '+S.ex[ni].n:'Volgende set');return}
-  R.phase='rest';R.endAt=now()+rest*1000;R.last=null;R.paused=false;
+  R.phase='rest';R.fromRest=true;R.endAt=now()+rest*1000;R.last=null;R.paused=false;
   beep(660,.15);setTimeout(()=>beep(990,.2),180);
   say(`Goed zo! Rust, ${rest} seconden`);render();
 }
 function goNext(msg){
   R.i=R.next.i;R.set=R.next.set;R.phase='ready';
+  const auto=S.autoGo&&R.fromRest&&E().t!=='cardio';R.fromRest=false;
   beep(880,.2);setTimeout(()=>beep(1320,.35),220);say(msg);render();
+  if(auto)setTimeout(()=>{if(R.view==='work'&&R.phase==='ready')startCount()},1800);
 }
 function tick(){
   if(R.view!=='work')return;
@@ -479,6 +482,7 @@ document.addEventListener('click',ev=>{
   else if(a==='tempo'){S.tempo=Math.min(8,Math.max(1.5,S.tempo+ +b.dataset.d));save();render()}
   else if(a==='auto'){S.auto=b.dataset.v==='1';save();render()}
   else if(a==='vol'){S.vol=Math.min(3,Math.max(0.5,Math.round((S.vol+ +b.dataset.d)*100)/100));save();render();if(vOut())say('Het geluid werkt')}
+  else if(a==='autoGo'){S.autoGo=b.dataset.v==='1';save();render()}
   else if(a==='voice'){S.voice=b.dataset.v;save();render()}
   else if(a==='test'){beep(880,.15);setTimeout(()=>beep(1320,.25),200);say('Een, twee, drie. Het geluid werkt.')}
   else if(a==='reset'){S.done={};save();R.view='list';render()}
