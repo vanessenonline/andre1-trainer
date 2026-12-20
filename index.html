@@ -314,7 +314,7 @@ function renderList(){
     <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
-    <p class="mut small">Versie 9 · 20 december</p>
+    <p class="mut small">Versie 10 · 20 december</p>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
   <div class="card">
@@ -354,8 +354,24 @@ function renderFinished(){
   ${(()=>{const h=S.ex.filter(e=>readyHeavier(e)===today());return h.length?`<div class="note"><b>Volgende keer zwaarder:</b> ${h.map(e=>esc(e.n)).join(', ')}. Je haalde daar alle herhalingen. De app stelt het je voor als je de oefening opent.</div>`:''})()}
   <div class="btns"><button class="btn go" data-a="log">Logboek</button><button class="btn" data-a="reset">Nieuwe training</button></div>`;
 }
-function stepper(k,label,val,unit){
-  return `<div class="set"><span>${label}</span><div class="step"><button data-a="edit" data-k="${k}" data-d="-1" aria-label="minder ${label}">−</button><output>${val}${unit}</output><button data-a="edit" data-k="${k}" data-d="1" aria-label="meer ${label}">+</button></div></div>`;
+function stepper(k,label,val,unit,ni){
+  const x=ni==null?'':` data-ni="${ni}"`;
+  return `<div class="set"><span>${label}</span><div class="step"><button data-a="edit" data-k="${k}" data-d="-1"${x} aria-label="minder ${label}">−</button><output>${val}${unit}</output><button data-a="edit" data-k="${k}" data-d="1"${x} aria-label="meer ${label}">+</button></div></div>`;
+}
+const noteField=(e,idx)=>e.t==='cardio'?'':`<label class="set" style="display:grid;gap:4px"><span>Instellingen apparaat</span><input data-note="${idx}" value="${esc(e.note||'')}" maxlength="80" placeholder="Bijv. stoel 4, rugleuning 2" style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;width:100%;color:inherit"></label>`;
+function nextCard(){
+  if(!R.next)return'';const ni=R.next.i,x=S.ex[ni];if(!x)return'';
+  const newEx=ni!==R.i,hv=newEx?readyHeavier(x):null;
+  return `<div class="card" style="border:2px solid var(--tl)">
+    <div class="mut small" style="font-weight:600">${newEx?'Hierna: zet dit vast klaar':`Hierna: set ${R.next.set+1} van ${x.sets}`}</div>
+    <h2 style="margin:2px 0 4px">${esc(x.n)}</h2>
+    <div style="font-size:18px;font-weight:600">${esc(detail(x))}</div>
+    ${x.note?`<div class="note" style="background:var(--tl2);font-size:17px"><b>Apparaat:</b> ${esc(x.note)}</div>`:''}
+    ${hv?`<div class="note" style="background:var(--tl2)"><b>Sterker geworden!</b> Vorige keer haalde je alles met ${fmtKg(x.kg)} kg.<div class="btns"><button class="btn go" data-a="heavier" data-ni="${ni}">Zet op ${fmtKg(nextKg(x.kg))} kg</button></div></div>`:''}
+    ${x.t==='reps'?stepper('kg','Gewicht',x.kg?fmtKg(x.kg):'–',' kg',ni)+stepper('reps','Herhalingen',x.reps,'',ni):''}
+    ${x.t==='time'?stepper('secs','Tijd',x.secs,' s',ni):''}
+    ${noteField(x,ni)}
+  </div>`;
 }
 function renderWork(){
   const e=E(),p=R.phase,isRest=p==='rest';
@@ -378,6 +394,7 @@ function renderWork(){
     ${e.t==='reps'?stepper('kg','Gewicht',e.kg?String(e.kg).replace('.',','):'–',' kg')+stepper('reps','Herhalingen',e.reps,''):''}
     ${e.t==='time'?stepper('secs','Tijd',e.secs,' s'):''}
     ${e.t==='cardio'?stepper('km','Afstand',String(e.km).replace('.',','),' km'):stepper('sets','Sets',e.sets,'')+stepper('rest','Rust',e.rest,' s')}
+    ${noteField(e,R.i)}
     ${e.custom?`<div class="btns"><button class="btn" data-a="del">Oefening verwijderen</button></div>`:''}
   </div>`:'';
   const hv=p==='ready'&&R.set===0?readyHeavier(e):null;
@@ -397,7 +414,7 @@ function renderWork(){
     <div class="mid"><div id="big">${bigTxt}</div><div id="sub">${esc(sub)}</div></div>
   </div>
   <div class="btns">${btns}</div>
-  ${heavy}${note}${edit}${tips}
+  ${isRest?nextCard():''}${p==='ready'&&e.note?`<div class="note" style="background:var(--tl2);font-size:17px"><b>Apparaat:</b> ${esc(e.note)}</div>`:''}${heavy}${note}${edit}${tips}
   ${p==='ready'?`<div class="btns"><button class="btn" data-a="prev" ${R.i?'':'disabled'}>‹ Vorige</button><button class="btn" data-a="next">Volgende ›</button></div>`:''}`;
   tick();
 }
@@ -472,7 +489,7 @@ setInterval(tick,100);
 document.addEventListener('pointerdown',unlock,{passive:true});
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b)return;unlock();
-  const a=b.dataset.a,e=S.ex[R.i];
+  const a=b.dataset.a;let e=S.ex[R.i];
   if(a==='open')openEx(+b.dataset.i),wake();
   else if(a==='start'){let i=S.ex.findIndex((x,k)=>!S.done[k]);openEx(i<0?0:i);wake();say(S.ex[R.i].n)}
   else if(a==='list'){R.view='list';R.phase='ready';render()}
@@ -492,7 +509,7 @@ document.addEventListener('click',ev=>{
   else if(a==='prev'){if(R.i>0)openEx(R.i-1)}
   else if(a==='next'){if(R.i<S.ex.length-1)openEx(R.i+1);else{R.view='list';render()}}
   else if(a==='edit'){
-    const k=b.dataset.k,d=+b.dataset.d;
+    const k=b.dataset.k,d=+b.dataset.d;if(b.dataset.ni!=null)e=S.ex[+b.dataset.ni];
     const st={kg:(e.kg<10||(e.kg===10&&d<0))?2.5:1,reps:1,secs:5,sets:1,rest:15,km:0.5}[k];
     const mn={kg:0,reps:1,secs:5,sets:1,rest:0,km:0.5}[k];
     e[k]=Math.max(mn,Math.round((e[k]+d*st)*10)/10);save();render();
@@ -521,7 +538,7 @@ document.addEventListener('click',ev=>{
     else{S.plans.push({name:n||'Schema '+(S.plans.length+1),ex});S.p=S.plans.length-1;S.ex=S.plans[S.p].ex}
     S.done={};save();R.view='list';R.editPlan=false;render();scrollTo(0,0)}
   else if(a==='delPlan'){if(!R.delPlan){R.delPlan=true;render();return}S.plans.splice(S.p,1);S.p=0;S.ex=S.plans[0].ex;S.done={};R.delPlan=false;save();R.view='list';render()}
-  else if(a==='heavier'){e.kg=nextKg(e.kg);save();render();say('Nieuw gewicht: '+fmtKg(e.kg)+' kilo')}
+  else if(a==='heavier'){if(b.dataset.ni!=null)e=S.ex[+b.dataset.ni];e.kg=nextKg(e.kg);save();render();say('Nieuw gewicht: '+fmtKg(e.kg)+' kilo')}
   else if(a==='delSess'){const k=+b.dataset.k;if(R.delK!==k){R.delK=k;render();return}S.log.splice(k,1);R.delK=null;save();render()}
   else if(a==='add'){
     const n=$('fn').value.trim();if(!n){$('fn').focus();return}
@@ -530,6 +547,7 @@ document.addEventListener('click',ev=>{
     x.custom=true;S.ex.splice(pos,0,x);S.done={};save();R.showAdd=false;render();
   }
 });
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.note!=null){const x=S.ex[+t.dataset.note];if(x){x.note=t.value.trim();save()}}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.w)return;const s=S.log[+t.dataset.k];if(!s)return;s.w=s.w||{};const v=parseFloat(t.value);if(isNaN(v))delete s.w[t.dataset.w];else s.w[t.dataset.w]=Math.round(v);save()});
 render();
 if(R.phase==='wait'&&R.view==='work')finishSet();
