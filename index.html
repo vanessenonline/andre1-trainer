@@ -24,6 +24,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--wit);color:var(--zwart);font:400 16px/1.45 var(--tekst);overflow-x:clip;-webkit-text-size-adjust:100%}
 .band{background:var(--antraciet);color:var(--wit);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.band .logo{display:block;height:22px;width:auto;max-width:62vw;filter:invert(1)}
 .band b{font:400 22px/1.1 var(--kop);text-transform:uppercase;letter-spacing:.02em}
 .band b i{font-style:normal;color:var(--geel)}
 .band span{font:600 12px/1 var(--tekst);letter-spacing:.14em;text-transform:uppercase;color:#bdbdbd}
@@ -90,7 +91,7 @@ summary{font-size:17px}code{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header class="band"><b>André<i>.</i></b><span>Trainer</span></header>
+<header class="band"><img class="logo" src="logo.svg" alt="De FitFabriek"><span>Trainer</span></header>
 <div class="wrap" id="app"><p class="mut">Laden…</p></div>
 <script>
 {
@@ -335,7 +336,7 @@ function renderList(){
     <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
-    <p class="mut small">Versie 11 · 27 december</p>
+    <p class="mut small">Versie 12 · 27 december</p>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
   <div class="card">
