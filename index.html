@@ -7,70 +7,91 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Andre 1">
-<meta name="theme-color" content="#159b91">
+<meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Andre 1 trainer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm coach, short words, big numbers, nothing to read mid-set
-   IDEA: the gym interval clock on the wall, one huge number at a time
-   PICTURE: the live counter ring itself, filling half the screen
-   COLOUR and TYPE: teal of the gym app, coral for rest; Barlow Condensed digits + Barlow
-   LAYOUT: one column, thumb-sized buttons at the bottom, list as a numbered schedule */
-:root{color-scheme:light dark;--bg:light-dark(#eef4f3,#0b1a1c);--card:light-dark(#fff,#13282b);--ink:light-dark(#0f2326,#e8f2f1);--mut:light-dark(#5a6f72,#8fa7aa);--line:light-dark(#d6e2e1,#21393c);--tl:#159b91;--tl2:light-dark(#d5efec,#123c3a);--rest:#ff6b4a;--rest2:light-dark(#ffe3dc,#3a1d17)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* STIJL: De FitFabriek (zoals het Small-Group-prototype): wit, zwart, antraciet, Matrix-geel #f2b941 als "de pin".
+   Anton voor koppen en grote cijfers, Poppins voor tekst. Altijd zwart op geel. Zelf gehoste fonts. */
+@font-face{font-family:Anton;font-weight:400;font-display:swap;src:url(fonts/anton-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:400;font-display:swap;src:url(fonts/poppins-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(fonts/poppins-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light;--wit:#fff;--zwart:#0e0e0e;--antraciet:#141414;--licht:#f4f4f4;--lijn:#e6e6e6;--gedempt:#4d4d4d;--geel:#f2b941;
+--bg:var(--wit);--card:var(--wit);--ink:var(--zwart);--mut:var(--gedempt);--line:var(--lijn);--tl:var(--zwart);--tl2:var(--licht);--rest:var(--zwart);--rest2:var(--licht);
+--kop:Anton,"Arial Narrow",sans-serif;--tekst:Poppins,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
-h1{font:700 44px/1.05 'Barlow Condensed',sans-serif;margin:6px 0 2px}
-h2{font:700 30px/1.1 'Barlow Condensed',sans-serif;margin:0}
-.mut{color:var(--mut)}.small{font-size:14px}
-button,select,input{font:inherit;color:inherit}
-.btn{min-height:56px;border:0;border-radius:16px;padding:0 20px;font-weight:600;font-size:18px;background:var(--tl2);cursor:pointer}
-.btn.go{background:var(--tl);color:#fff;font-size:22px}
-.btn.rest{background:var(--rest);color:#fff}
-.btn:focus-visible,.row:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--tl);outline-offset:2px}
+body{margin:0;background:var(--wit);color:var(--zwart);font:400 16px/1.45 var(--tekst);overflow-x:clip;-webkit-text-size-adjust:100%}
+.band{background:var(--antraciet);color:var(--wit);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.band b{font:400 22px/1.1 var(--kop);text-transform:uppercase;letter-spacing:.02em}
+.band b i{font-style:normal;color:var(--geel)}
+.band span{font:600 12px/1 var(--tekst);letter-spacing:.14em;text-transform:uppercase;color:#bdbdbd}
+.wrap{max-width:560px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1,h2{font-family:var(--kop);font-weight:400;text-transform:uppercase}
+h1{font-size:44px;line-height:.98;margin:8px 0 6px}
+h2{font-size:28px;line-height:1.05;margin:0}
+.mark{position:relative;display:inline-block;z-index:0;padding:0 .1em}
+.mark:before{content:"";position:absolute;z-index:-1;inset:-.02em -.08em -.06em -.04em;background:var(--geel);transform:rotate(-2deg)}
+.label{font:600 12px/1.3 var(--tekst);letter-spacing:.14em;text-transform:uppercase;color:var(--gedempt)}
+.mut{color:var(--gedempt)}.small{font-size:14px}
+a{color:inherit;font-weight:600;text-decoration-color:var(--geel);text-decoration-thickness:3px;text-underline-offset:3px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:56px;border:2px solid var(--zwart);border-radius:999px;padding:0 20px;font-weight:600;font-size:17px;background:var(--wit);cursor:pointer;touch-action:manipulation}
+.btn:disabled{opacity:.35}
+.btn.go{background:var(--geel);border-color:var(--geel);color:var(--zwart);font:400 24px/1 var(--kop);text-transform:uppercase;letter-spacing:.02em;min-height:64px}
+.btn.rest{background:var(--zwart);color:var(--wit)}
+.btn:focus-visible,.row:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.ring:focus-visible{outline:3px solid var(--geel);outline-offset:2px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
 .full{width:100%}
 .list{list-style:none;padding:0;margin:18px 0;display:grid;gap:8px}
-.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;width:100%;text-align:left;border:0;cursor:pointer}
-.num{font:700 26px 'Barlow Condensed';color:var(--tl);text-align:center}
-.row b{display:block;font-size:18px}.row .done{color:var(--tl);font-weight:700}
-.row.isdone{opacity:.55}
-.card{background:var(--card);border-radius:20px;padding:16px;margin-top:14px}
-.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--licht);border:0;border-left:4px solid var(--geel);border-radius:0 14px 14px 0;padding:12px 14px;width:100%;text-align:left;cursor:pointer;min-height:64px}
+.num{font:400 30px/1 var(--kop);text-align:center}
+.row b{display:block;font-size:17px;font-weight:600}
+.row .done{width:32px;height:32px;border-radius:50%;background:var(--geel);display:grid;place-items:center;font-weight:600}
+.row>span:last-child{font-size:24px;line-height:1}
+.row.isdone{border-left-color:var(--lijn)}.row.isdone b,.row.isdone .num{color:var(--gedempt)}
+.card{background:var(--wit);border:1px solid var(--lijn);border-radius:14px;padding:16px;margin-top:14px}
+.card.volg{border:0;border-left:4px solid var(--geel);border-radius:0 14px 14px 0;background:var(--licht)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--lijn)}
 .set:first-of-type{border-top:0}
-.step{display:flex;align-items:center;gap:6px}
-.step button{width:48px;height:48px;border-radius:14px;border:0;background:var(--tl2);font-size:24px;font-weight:600;cursor:pointer}
-.step output{min-width:64px;text-align:center;font:700 26px 'Barlow Condensed';white-space:nowrap}
+.step{display:flex;align-items:center;background:var(--licht);border-radius:14px;overflow:hidden}
+.card.volg .step,.card.volg .note{background:var(--wit)}
+.step button{width:48px;height:52px;border:0;background:none;font-size:26px;cursor:pointer;touch-action:manipulation}
+.step output{min-width:64px;text-align:center;font:400 24px/1 var(--kop);white-space:nowrap}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.link{background:none;border:0;color:var(--tl);font-weight:600;min-height:44px;padding:0 4px;cursor:pointer;font-size:16px}
-.ring{position:relative;width:min(78vw,340px);aspect-ratio:1;margin:18px auto 6px;cursor:pointer;user-select:none}
+.link{background:none;border:0;color:var(--zwart);font-weight:600;min-height:48px;padding:0 4px;cursor:pointer;font-size:16px;text-decoration:underline;text-decoration-color:var(--geel);text-decoration-thickness:3px;text-underline-offset:4px}
+.stage{background:var(--geel);color:var(--zwart);border-radius:14px;padding:14px 14px 18px;margin-top:14px}
+.stage.r{background:var(--zwart);color:var(--wit)}
+.phase{text-align:center;font:400 30px/1.1 var(--kop);text-transform:uppercase;letter-spacing:.02em}
+.ring{position:relative;width:min(74vw,330px);aspect-ratio:1;margin:10px auto 0;cursor:pointer;user-select:none;-webkit-user-select:none}
 .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--tl);transition:stroke-dashoffset .12s linear}
-.ring.r .fg{stroke:var(--rest)}
+.ring .bg{stroke:rgba(14,14,14,.14)}.ring .fg{stroke:var(--zwart);transition:stroke-dashoffset .12s linear}
+.stage.r .ring .bg{stroke:#2a2a2a}.stage.r .ring .fg{stroke:var(--geel)}
 .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#big{font:700 clamp(96px,30vw,150px)/.9 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
-#sub{font-size:18px;color:var(--mut);font-weight:600}
-.phase{text-align:center;font:700 26px 'Barlow Condensed';letter-spacing:.02em}
-.phase.r{color:var(--rest)}.phase.g{color:var(--tl)}
-.dots{display:flex;gap:8px;justify-content:center;margin-top:6px}
-.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--tl)}
-.note{background:var(--rest2);border-radius:14px;padding:10px 14px;font-size:15px;margin-top:12px}
+#big{font:400 clamp(104px,32vw,168px)/.9 var(--kop);font-variant-numeric:tabular-nums}
+#sub{font:600 13px/1.3 var(--tekst);letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.dots i{width:14px;height:26px;border-radius:4px;background:transparent;border:2px solid currentColor}
+.dots i.on{background:var(--zwart);border-color:var(--zwart)}
+.stage.r .dots i.on{background:var(--geel);border-color:var(--geel)}
+.note{background:var(--licht);border-left:4px solid var(--geel);border-radius:0 14px 14px 0;padding:10px 14px;font-size:15px;margin-top:12px}
+.stage .note{background:var(--wit);color:var(--zwart)}
 .form{display:grid;gap:10px}
-.form input,.form select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;width:100%}
-.tog{display:flex;gap:6px}.tog button{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--tl2);background:none;font-weight:600;cursor:pointer}
-.tog button.on{background:var(--tl);border-color:var(--tl);color:#fff}
+.form input,.form select,.wgrid input,.set input,textarea{min-height:48px;border-radius:14px;border:2px solid var(--zwart);background:var(--wit);padding:0 12px;font-size:16px;width:100%;color:inherit}
+textarea{padding:10px 12px;line-height:1.4}
+.set:has(.tog){flex-wrap:wrap}.set:has(.tog) .tog{flex-basis:100%}
+.tog{display:flex;gap:6px}.tog button{flex:1;min-height:48px;border-radius:24px;line-height:1.2;border:2px solid var(--zwart);background:var(--wit);font-weight:600;font-size:15px;cursor:pointer;padding:0 10px}
+.tog button.on{background:var(--zwart);color:var(--wit)}
 .hidden{display:none}
-.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wgrid label{display:grid;gap:2px}.wgrid input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%;color:inherit}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wgrid label{display:grid;gap:2px}
 summary{font-size:17px}code{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.ring .fg{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><h1>Andre 1</h1><p class="mut">Laden…</p></div>
+<header class="band"><b>André<i>.</i></b><span>Trainer</span></header>
+<div class="wrap" id="app"><p class="mut">Laden…</p></div>
 <script>
 {
 const DEF=[
@@ -281,7 +302,7 @@ function renderLog(){
     <p class="mut small">Je logboek staat alleen op deze telefoon. Maak af en toe een back-up en bewaar die bijvoorbeeld in Notities of in je mail.</p>
     <div class="btns"><button class="btn" data-a="copyBk">Kopieer back-up</button><button class="btn" data-a="dlBk">Download back-up</button></div>
     <p id="bkmsg" class="small" style="color:var(--tl);font-weight:600" aria-live="polite"></p>
-    <div class="form"><textarea id="bkin" rows="3" placeholder="Plak hier een back-up om hem terug te zetten" style="border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font:16px Barlow,sans-serif;color:inherit"></textarea>
+    <div class="form"><textarea id="bkin" rows="3" placeholder="Plak hier een back-up om hem terug te zetten"></textarea>
     <button class="btn" data-a="restoreBk">Back-up terugzetten</button></div>
   </div>`;
 }
@@ -314,7 +335,7 @@ function renderList(){
     <div class="set" style="flex-wrap:wrap"><span>Stem</span><div class="tog" style="flex-basis:100%">${[['clip','Muziek blijft spelen'],['tts','iPhone-stem'],['off','Alleen piepjes']].map(([v,l])=>`<button class="${S.voice===v?'on':''}" data-a="voice" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="mut small" style="margin:4px 0 0">${S.voice==='clip'?'Ingesproken stem die je muziek laat doorspelen.':S.voice==='tts'?'Zegt ook namen van oefeningen, maar op iPhone pauzeert dit je muziek.':'Alleen piepjes, je muziek speelt gewoon door.'}</p></div>
     <div class="btns"><button class="btn" data-a="test">Test geluid</button><button class="btn" data-a="reset">Nieuwe training</button></div>
-    <p class="mut small">Versie 10 · 20 december</p>
+    <p class="mut small">Versie 11 · 27 december</p>
     <p class="mut small">Hoor je niets op je iPhone? Zet het belschakelaartje aan de zijkant niet op stil en zet het volume omhoog. Laat de app open staan tijdens je training.</p>
   </div>
   <div class="card">
@@ -338,7 +359,7 @@ function renderPlans(){
     <p class="mut small">Typ of plak één oefening per regel, bijvoorbeeld:<br><code>Leg Press 3x12 36kg 90s rust</code><br><code>Planks 3x30s 60s rust</code><br><code>Airbike 2km</code><br>Tip: stuur Claude een screenshot van je schema in de Vytal-app, dan krijg je deze tekst terug om te plakken.</p>
     <div class="form">
       <input id="pn" placeholder="Naam, bijvoorbeeld Andre 2" maxlength="30" value="${R.editPlan?esc(planName()):''}">
-      <textarea id="pt" rows="9" style="border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font:16px/1.4 Barlow,sans-serif;color:inherit">${R.editPlan?esc(toText(S.ex)):''}</textarea>
+      <textarea id="pt" rows="9">${R.editPlan?esc(toText(S.ex)):''}</textarea>
       <p id="pmsg" class="small" style="color:var(--rest);font-weight:600" aria-live="polite"></p>
       <button class="btn go" data-a="savePlan">${R.editPlan?'Wijzigingen opslaan':'Schema maken'}</button>
       <div class="btns" style="margin-top:0">${R.editPlan?`<button class="btn" data-a="newPlan">Nieuw schema in plaats daarvan</button>`:`<button class="btn" data-a="editPlan">Huidig schema bewerken</button>`}
@@ -349,7 +370,7 @@ function renderPlans(){
 }
 function renderFinished(){
   const s=S.log[S.log.length-1];
-  app.innerHTML=`<h1>Training klaar!</h1><p>Lekker gewerkt, André. Alle ${S.ex.length} oefeningen zijn gedaan en bewaard in je logboek.</p>
+  app.innerHTML=`<h1>Training <span class="mark">klaar!</span></h1><p>Lekker gewerkt, André. Alle ${S.ex.length} oefeningen zijn gedaan en bewaard in je logboek.</p>
   ${s?`<div class="card">${sessRows(s)}</div>`:''}
   ${(()=>{const h=S.ex.filter(e=>readyHeavier(e)===today());return h.length?`<div class="note"><b>Volgende keer zwaarder:</b> ${h.map(e=>esc(e.n)).join(', ')}. Je haalde daar alle herhalingen. De app stelt het je voor als je de oefening opent.</div>`:''})()}
   <div class="btns"><button class="btn go" data-a="log">Logboek</button><button class="btn" data-a="reset">Nieuwe training</button></div>`;
@@ -362,12 +383,12 @@ const noteField=(e,idx)=>e.t==='cardio'?'':`<label class="set" style="display:gr
 function nextCard(){
   if(!R.next)return'';const ni=R.next.i,x=S.ex[ni];if(!x)return'';
   const newEx=ni!==R.i,hv=newEx?readyHeavier(x):null;
-  return `<div class="card" style="border:2px solid var(--tl)">
-    <div class="mut small" style="font-weight:600">${newEx?'Hierna: zet dit vast klaar':`Hierna: set ${R.next.set+1} van ${x.sets}`}</div>
+  return `<div class="card volg">
+    <div class="label">${newEx?'Hierna: zet dit vast klaar':`Hierna: set ${R.next.set+1} van ${x.sets}`}</div>
     <h2 style="margin:2px 0 4px">${esc(x.n)}</h2>
     <div style="font-size:18px;font-weight:600">${esc(detail(x))}</div>
-    ${x.note?`<div class="note" style="background:var(--tl2);font-size:17px"><b>Apparaat:</b> ${esc(x.note)}</div>`:''}
-    ${hv?`<div class="note" style="background:var(--tl2)"><b>Sterker geworden!</b> Vorige keer haalde je alles met ${fmtKg(x.kg)} kg.<div class="btns"><button class="btn go" data-a="heavier" data-ni="${ni}">Zet op ${fmtKg(nextKg(x.kg))} kg</button></div></div>`:''}
+    ${x.note?`<div class="note" style="font-size:17px"><b>Apparaat:</b> ${esc(x.note)}</div>`:''}
+    ${hv?`<div class="note"><b>Sterker geworden!</b> Vorige keer haalde je alles met ${fmtKg(x.kg)} kg.<div class="btns"><button class="btn go" data-a="heavier" data-ni="${ni}">Zet op ${fmtKg(nextKg(x.kg))} kg</button></div></div>`:''}
     ${x.t==='reps'?stepper('kg','Gewicht',x.kg?fmtKg(x.kg):'–',' kg',ni)+stepper('reps','Herhalingen',x.reps,'',ni):''}
     ${x.t==='time'?stepper('secs','Tijd',x.secs,' s',ni):''}
     ${noteField(x,ni)}
@@ -398,23 +419,25 @@ function renderWork(){
     ${e.custom?`<div class="btns"><button class="btn" data-a="del">Oefening verwijderen</button></div>`:''}
   </div>`:'';
   const hv=p==='ready'&&R.set===0?readyHeavier(e):null;
-  const heavy=hv?`<div class="note" style="background:var(--tl2)"><b>Sterker geworden!</b> Op ${nlDate(hv)} haalde je alle ${e.sets} × ${e.reps} met ${fmtKg(e.kg)} kg. Probeer ${fmtKg(nextKg(e.kg))} kg.<div class="btns"><button class="btn go" data-a="heavier">Zet op ${fmtKg(nextKg(e.kg))} kg</button></div></div>`:'';
+  const heavy=hv?`<div class="note"><b>Sterker geworden!</b> Op ${nlDate(hv)} haalde je alle ${e.sets} × ${e.reps} met ${fmtKg(e.kg)} kg. Probeer ${fmtKg(nextKg(e.kg))} kg.<div class="btns"><button class="btn go" data-a="heavier">Zet op ${fmtKg(nextKg(e.kg))} kg</button></div></div>`:'';
   const tl=tipsFor(e.n);
-  const tips=p==='ready'?`<details class="card"><summary style="cursor:pointer;min-height:32px"><b>Uitleg en houding</b></summary>${tl.length?`<ul style="padding-left:20px;margin:8px 0">${tl.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<a href="${esc(vidUrl(e.n))}" target="_blank" rel="noopener" style="color:var(--tl);font-weight:600">Bekijk een uitlegvideo op YouTube</a>${e.t==='reps'?`<p class="mut small">Kies een gewicht waarbij de laatste 2 herhalingen zwaar voelen maar je houding goed blijft.</p>`:''}</details>`:'';
+  const tips=p==='ready'?`<details class="card"><summary style="cursor:pointer;min-height:32px"><b>Uitleg en houding</b></summary>${tl.length?`<ul style="padding-left:20px;margin:8px 0">${tl.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<a href="${esc(vidUrl(e.n))}" target="_blank" rel="noopener" >Bekijk een uitlegvideo op YouTube</a>${e.t==='reps'?`<p class="mut small">Kies een gewicht waarbij de laatste 2 herhalingen zwaar voelen maar je houding goed blijft.</p>`:''}</details>`:'';
   const note=p==='ready'&&e.t==='reps'&&!e.kg?`<div class="note">Er staat nog geen gewicht in je schema. Kies een licht gewicht en stel het hieronder in.</div>`:'';
   app.innerHTML=`
   <div class="top"><button class="link" data-a="list">‹ Overzicht</button><span class="mut small">${R.i+1} / ${S.ex.length}</span></div>
   <h1>${esc(e.n)}</h1>
   <div class="mut">${esc(detail(e))}</div>
-  <div class="phase ${isRest?'r':'g'}" style="margin-top:12px">${label}</div>
+  <div class="stage ${isRest?'r':'g'}">
+  <div class="phase ${isRest?'r':'g'}">${label}</div>
   ${dots}
   ${R.restored&&!unlocked?`<div class="note" id="sndnote">Je training loopt gewoon door. Tik ergens op het scherm om het geluid weer aan te zetten.</div>`:''}
   <div class="ring ${isRest?'r':''}" data-a="tap" role="button" aria-label="teller">
     <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" fill="none" stroke-width="7"/><circle id="fg" class="fg" cx="50" cy="50" r="45" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${p==='ready'?0:282.7}"/></svg>
     <div class="mid"><div id="big">${bigTxt}</div><div id="sub">${esc(sub)}</div></div>
   </div>
+  </div>
   <div class="btns">${btns}</div>
-  ${isRest?nextCard():''}${p==='ready'&&e.note?`<div class="note" style="background:var(--tl2);font-size:17px"><b>Apparaat:</b> ${esc(e.note)}</div>`:''}${heavy}${note}${edit}${tips}
+  ${isRest?nextCard():''}${p==='ready'&&e.note?`<div class="note" style="font-size:17px"><b>Apparaat:</b> ${esc(e.note)}</div>`:''}${heavy}${note}${edit}${tips}
   ${p==='ready'?`<div class="btns"><button class="btn" data-a="prev" ${R.i?'':'disabled'}>‹ Vorige</button><button class="btn" data-a="next">Volgende ›</button></div>`:''}`;
   tick();
 }
